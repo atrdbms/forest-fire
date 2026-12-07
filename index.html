@@ -854,8 +854,8 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
       <div class="card">
         <h3>ATR boundaries &amp; fire risk grid</h3>
         <label class="tog"><input type="checkbox" id="tGrid" checked> Fire risk grid (2×2 km)</label>
-        <label class="tog"><input type="checkbox" id="tBeat" checked> Beat boundaries <span class="sw" style="background:#ffd43b;border-radius:2px;margin-left:auto"></span></label>
-        <label class="tog"><input type="checkbox" id="tCmpt"> Compartment boundaries <span class="sw" style="background:#e7f5ff;border-radius:2px;margin-left:auto"></span></label>
+        <label class="tog"><input type="checkbox" id="tBeat"> Beat boundaries <span class="sw" style="background:#ffd43b;border-radius:2px;margin-left:auto"></span></label>
+        <label class="tog"><input type="checkbox" id="tCmpt" checked> Compartment boundaries <span class="sw" style="background:#e7f5ff;border-radius:2px;margin-left:auto"></span></label>
         <p class="note" style="margin-top:2px">Beat names show from zoom 11 and compartment numbers from zoom 12. Zoom in to see them.</p>
         <div id="riskBox" style="margin-top:8px">
           <div class="legend" id="riskLeg"></div>
@@ -1192,8 +1192,8 @@ function initAtr(){
   map.createPane('atrBnd').style.zIndex=450;const bndR=L.svg({pane:'atrBnd'});
   beatLayer=L.geoJSON(geoFC('beats'),{pane:'atrBnd',renderer:bndR,style:()=>({color:'#ffd43b',weight:2.2,fill:false}),onEachFeature:(f,l)=>{l.bindPopup(()=>featPopup(f));l.bindTooltip(f.properties.Beat||'',{sticky:true})}});
   cmptLayer=L.geoJSON(geoFC('compartments'),{pane:'atrBnd',renderer:bndR,style:()=>({color:'#e7f5ff',weight:1,dashArray:'3 3',fill:false}),onEachFeature:(f,l)=>{l.bindPopup(()=>featPopup(f));l.bindTooltip('Compartment '+(f.properties.Compartment||''),{sticky:true})}});
-  ['tGrid','tBeat','tCmpt'].forEach(id=>$(id).addEventListener('change',()=>{LS.set('ffms-atr',{g:$('tGrid').checked,b:$('tBeat').checked,c:$('tCmpt').checked});showAtr()}));
-  const s=LS.get('ffms-atr');if(s){$('tGrid').checked=!!s.g;$('tBeat').checked=!!s.b;$('tCmpt').checked=!!s.c}
+  ['tGrid','tBeat','tCmpt'].forEach(id=>$(id).addEventListener('change',()=>{LS.set('ffms-atr2',{g:$('tGrid').checked,b:$('tBeat').checked,c:$('tCmpt').checked});showAtr()}));
+  const s=LS.get('ffms-atr2');if(s){$('tGrid').checked=!!s.g;$('tBeat').checked=!!s.b;$('tCmpt').checked=!!s.c}
   beatLbl=lblPts(beatLayer,p=>p.Beat);cmptLbl=lblPts(cmptLayer,p=>p.Compartment);
   lblLayer=L.layerGroup().addTo(map);map.on('moveend zoomend',drawLbls);
 }
