@@ -907,7 +907,7 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
     <div class="card c12"><h3>Officer efficiency ranking <small id="oSub"></small></h3>
       <div class="tools"><input type="search" id="oq" placeholder="Search officer, range, beat…"><label class="tog" style="font-size:13px">Minimum fires <select id="oMin" style="height:36px;border:1px solid var(--line);border-radius:8px"><option>1</option><option>3</option><option selected>5</option><option>10</option><option>20</option></select></label><button class="btn" id="bOx">Download Excel</button></div>
       <div class="scroll"><table class="t" id="tOff"></table></div>
-      <p class="note">How the score works: <b>40%</b> same-day attendance (visit date equals fire date), <b>40%</b> small average area burnt per fire (fire contained early), <b>20%</b> number of fires handled. Each part is ranked against the other officers in the current filters, so 100 means best on every measure. Visit gaps below 0 or above 30 days are treated as data-entry errors and left out of response time.</p>
+      <p class="note">How the score works: <b>40%</b> same-day attendance (visit date equals fire date), <b>40%</b> small average area burnt per fire (fire contained early), <b>20%</b> number of fires handled. Same-day visits and number of fires are ranked against the other officers in the current filters. Area is scored by its actual value: the smallest average area gets full marks, and an officer whose average is twice that gets half. 100 means best on every measure. Visit gaps below 0 or above 30 days are treated as data-entry errors and left out of response time.</p>
     </div>
   </div>
 </section>
@@ -1297,7 +1297,9 @@ function officerStats(rows,minN){
   let L=[...m.values()].map(o=>({name:best(o.names),des:best(o.des)||'–',rng:[...o.rngs].join(', '),beats:o.beats.size,n:o.n,area:o.area,avgA:o.area/o.n,sameP:o.resp.length?o.same/o.resp.length*100:0,avgR:o.resp.length?o.resp.reduce((a,b)=>a+b,0)/o.resp.length:null,rows:o.rows})).filter(o=>o.n>=minN);
   const pr=(arr,v,lowBetter)=>{if(arr.length<2)return 1;const below=arr.filter(x=>lowBetter?x>v:x<v).length,eq=arr.filter(x=>x==v).length-1;return (below+eq/2)/(arr.length-1)};
   const A=L.map(o=>o.avgA),S=L.map(o=>o.sameP),N=L.map(o=>o.n);
-  L.forEach(o=>o.score=Math.round(100*(.4*pr(S,o.sameP)+.4*pr(A,o.avgA,true)+.2*pr(N,o.n))));
+  /* area is scored by its actual value, not rank: best average area / own average area (floor 0.05 Ha), so 0.50 vs 0.53 Ha differ by ~2 points, not ~12 */
+  const aRef=Math.max(.05,Math.min(...A,Infinity)),av=v=>Math.min(1,aRef/Math.max(v,aRef));
+  L.forEach(o=>o.score=Math.round(100*(.4*pr(S,o.sameP)+.4*av(o.avgA)+.2*pr(N,o.n))));
   return L.sort((a,b)=>b.score-a.score||a.avgA-b.avgA||b.n-a.n)}
 let offL=[];
 function renderOfficers(rows){
