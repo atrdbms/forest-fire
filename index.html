@@ -1008,7 +1008,7 @@ let ALL=[],ASOF='';
 function normReason(r){r=(r||'').replace(/\s+/g,' ').trim();if(!r)return 'Not recorded';if(/ntfp/i.test(r))return 'For the Collection of NTFP';return r}
 function mk(a){
   const fd=a[8]||'';const m=fd?+fd.slice(5,7):0;
-  return {y:String(a[0]),id:String(a[1]),div:a[2],rng:a[3],sec:a[4],beat:a[5],lat:a[6],lon:a[7],fd,vd:a[9]||'',m,occ:a[10]||'Not recorded',area:a[11]==null?0:a[11],areaRaw:a[11],rsn:normReason(a[12]),name:a[13],des:a[14]};
+  return {y:String(a[0]),id:String(a[1]),div:a[2],rng:a[3],sec:a[4],beat:a[5],lat:a[6],lon:a[7],fd,vd:a[9]||'',m,occ:a[10]||'Not recorded',area:a[11]==null?0:a[11],areaRaw:a[11],rsn:normReason(a[12]),name:a[13],des:a[14],place:a[15]||''};
 }
 function loadSnap(){
   const D=SNAP.dict;ALL=SNAP.rows.map(r=>mk(r.map((v,i)=>D[i]?D[i][v]:v)));ASOF='Snapshot '+SNAP.asof;
@@ -1025,9 +1025,9 @@ function fromRows(rows){
   const hi=rows.findIndex(r=>r.some(c=>/division/i.test(c))&&r.some(c=>/beat/i.test(c)));if(hi<0)throw new Error('Could not find the header row (Year, Division, Range, Section, Beat…)');
   const H=rows[hi].map(h=>h.toLowerCase().replace(/[^a-z]/g,''));
   const col=k=>H.findIndex(h=>h.startsWith(k));
-  const c={y:col('year'),id:col('fireid'),div:col('division'),rng:col('range'),sec:col('section'),beat:col('beat'),lat:col('lat'),lon:col('lon'),fd:col('firedate'),vd:col('visitdate'),occ:col('fireoccur'),area:col('area'),rsn:col('reason'),name:col('name'),des:col('designation')};
+  const c={y:col('year'),id:col('fireid'),div:col('division'),rng:col('range'),sec:col('section'),beat:col('beat'),lat:col('lat'),lon:col('lon'),fd:col('firedate'),vd:col('visitdate'),occ:col('fireoccur'),area:col('area'),rsn:col('reason'),name:col('name'),des:col('designation'),place:col('placeofwork')};
   const g=(r,k)=>c[k]>=0?(r[c[k]]||'').replace(/\s+/g,' ').trim():'';const num=s=>{const v=parseFloat(s);return isNaN(v)?null:v};
-  return rows.slice(hi+1).filter(r=>g(r,'div')||g(r,'beat')).map(r=>mk([g(r,'y'),g(r,'id'),g(r,'div'),g(r,'rng'),g(r,'sec'),g(r,'beat'),num(g(r,'lat')),num(g(r,'lon')),pdate(g(r,'fd')),pdate(g(r,'vd')),g(r,'occ'),num(g(r,'area')),g(r,'rsn'),g(r,'name'),g(r,'des')]));
+  return rows.slice(hi+1).filter(r=>g(r,'div')||g(r,'beat')).map(r=>mk([g(r,'y'),g(r,'id'),g(r,'div'),g(r,'rng'),g(r,'sec'),g(r,'beat'),num(g(r,'lat')),num(g(r,'lon')),pdate(g(r,'fd')),pdate(g(r,'vd')),g(r,'occ'),num(g(r,'area')),g(r,'rsn'),g(r,'name'),g(r,'des'),g(r,'place')]));
 }
 
 /* ---------- filters ---------- */
@@ -1117,7 +1117,7 @@ function initMap(){
 function popup(r){return `<b style="font-size:14px">Fire ID ${esc(r.id)}</b> <span class="pill" style="background:${rc(r.rsn)}">${esc(r.rsn)}</span><table>
 <tr><td>Year</td><td>${esc(r.y)}</td></tr><tr><td>Fire date</td><td>${esc(r.fd.split('-').reverse().join('/'))}</td></tr><tr><td>Visit date</td><td>${esc(r.vd.split('-').reverse().join('/'))}</td></tr>
 <tr><td>Division</td><td>${esc(r.div)}</td></tr><tr><td>Range</td><td>${esc(r.rng)}</td></tr><tr><td>Section</td><td>${esc(r.sec)}</td></tr><tr><td>Beat</td><td>${esc(r.beat)}</td></tr>
-<tr><td>Fire occurred</td><td>${esc(r.occ)}</td></tr><tr><td>Area burnt</td><td>${r.areaRaw==null?'–':fa(r.area)+' Ha'}</td></tr><tr><td>Reported by</td><td>${esc(r.name)} (${esc(r.des)})</td></tr>
+<tr><td>Fire occurred</td><td>${esc(r.occ)}</td></tr><tr><td>Area burnt</td><td>${r.areaRaw==null?'–':fa(r.area)+' Ha'}</td></tr><tr><td>Reported by</td><td>${esc(r.name)} (${esc(r.des)})</td></tr>${r.place?`<tr><td>Place of working</td><td>${esc(r.place)}</td></tr>`:''}
 <tr><td>Lat / Long</td><td>${r.lat}, ${r.lon}</td></tr></table><a href="https://www.google.com/maps?q=${r.lat},${r.lon}&t=k" target="_blank" rel="noopener">Open in Google Maps</a>`}
 function renderMap(rows){
   if(!mapReady)return;
@@ -1250,7 +1250,7 @@ $('bRiskCsv').onclick=()=>{if(!riskReady)return;const H=['Grid ID','Risk class',
   download('ATR_grid_fire_risk.csv','﻿'+[H,...R].map(r=>r.map(csvq).join(',')).join('\n'),'text/csv')};
 
 /* ---------- records ---------- */
-const COLS=[['y','Year'],['id','Fire ID'],['div','Division'],['rng','Range'],['sec','Section'],['beat','Beat'],['lat','Latitude',1],['lon','Longitude',1],['fd','Fire Date'],['vd','Visit Date'],['occ','Fire Occured'],['area','Area Burnt (Ha)',1],['rsn','Reason'],['name','Name'],['des','Designation']];
+const COLS=[['y','Year'],['id','Fire ID'],['div','Division'],['rng','Range'],['sec','Section'],['beat','Beat'],['lat','Latitude',1],['lon','Longitude',1],['fd','Fire Date'],['vd','Visit Date'],['occ','Fire Occured'],['area','Area Burnt (Ha)',1],['rsn','Reason'],['name','Name'],['des','Designation'],['place','Place of working']];
 let page=0,sortK='fd',sortD=-1;const PS=50;
 function recRows(rows){const q=$('q').value.trim().toLowerCase();let r=q?rows.filter(x=>COLS.some(([k])=>String(x[k]??'').toLowerCase().includes(q))):rows.slice();
   r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(sortK=='id'){x=+x||0;y=+y||0}return (x>y?1:x<y?-1:0)*sortD});return r}
@@ -1258,7 +1258,7 @@ const dmy=s=>s?s.split('-').reverse().join('/'):'';
 function cell(r,k){if(k=='fd'||k=='vd')return dmy(r[k]);if(k=='area')return r.areaRaw==null?'':fa(r.area);if(k=='rsn')return `<span class="pill" style="background:${rc(r.rsn)}">${esc(r.rsn)}</span>`;if(k=='occ')return r.occ=='Yes'?'<b style="color:#c92a2a">Yes</b>':esc(r.occ);return esc(r[k])}
 function renderRecords(rows){
   const r=recRows(rows);const pages=Math.max(1,Math.ceil(r.length/PS));page=Math.min(page,pages-1);
-  $('tRec').innerHTML=`<thead><tr>${COLS.map(([k,l,n])=>`<th class="s${n?' n':''}" data-k="${k}">${l}${sortK==k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${r.slice(page*PS,page*PS+PS).map(x=>`<tr>${COLS.map(([k,,n])=>`<td${n?' class="n"':''}>${cell(x,k)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="15">No records match.</td></tr>`}</tbody>`;
+  $('tRec').innerHTML=`<thead><tr>${COLS.map(([k,l,n])=>`<th class="s${n?' n':''}" data-k="${k}">${l}${sortK==k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${r.slice(page*PS,page*PS+PS).map(x=>`<tr>${COLS.map(([k,,n])=>`<td${n?' class="n"':''}>${cell(x,k)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="16">No records match.</td></tr>`}</tbody>`;
   $('pager').innerHTML=`<span>${fmt(r.length)} records · page ${page+1} of ${pages}</span><button class="btn sm" data-p="0" ${page==0?'disabled':''}>First</button><button class="btn sm" data-p="${page-1}" ${page==0?'disabled':''}>Prev</button><button class="btn sm" data-p="${page+1}" ${page>=pages-1?'disabled':''}>Next</button><button class="btn sm" data-p="${pages-1}" ${page>=pages-1?'disabled':''}>Last</button>`;
 }
 $('tRec').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(sortK==k)sortD=-sortD;else{sortK=k;sortD=1}renderRecords(filtered())});
@@ -1291,11 +1291,11 @@ function renderReasons(rows){
 const okey=n=>(n||'').toUpperCase().replace(/[^A-Z]/g,'');
 function officerStats(rows,minN){
   minN=minN||5;const m=new Map();
-  for(const r of rows){if(r.occ!='Yes')continue;const k=okey(r.name);if(!k)continue;let o=m.get(k);if(!o){o={k,names:new Map(),des:new Map(),rngs:new Set(),beats:new Set(),n:0,area:0,same:0,resp:[],rows:[]};m.set(k,o)}
-    o.names.set(r.name,(o.names.get(r.name)||0)+1);if(r.des)o.des.set(r.des,(o.des.get(r.des)||0)+1);o.rngs.add(r.rng);o.beats.add(r.beat);o.n++;o.area+=r.area||0;o.rows.push(r);
+  for(const r of rows){if(r.occ!='Yes')continue;const k=okey(r.name);if(!k)continue;let o=m.get(k);if(!o){o={k,names:new Map(),des:new Map(),place:'',rngs:new Set(),beats:new Set(),n:0,area:0,same:0,resp:[],rows:[]};m.set(k,o)}
+    o.names.set(r.name,(o.names.get(r.name)||0)+1);if(r.des)o.des.set(r.des,(o.des.get(r.des)||0)+1);if(r.place)o.place=r.place;o.rngs.add(r.rng);o.beats.add(r.beat);o.n++;o.area+=r.area||0;o.rows.push(r);
     if(r.fd&&r.vd){const d=(new Date(r.vd)-new Date(r.fd))/864e5;if(d>=0&&d<=30){o.resp.push(d);if(d==0)o.same++}}}
   const best=mp=>[...mp.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
-  let L=[...m.values()].map(o=>({name:best(o.names),des:best(o.des)||'–',rng:[...o.rngs].join(', '),beats:o.beats.size,n:o.n,area:o.area,avgA:o.area/o.n,sameP:o.resp.length?o.same/o.resp.length*100:0,avgR:o.resp.length?o.resp.reduce((a,b)=>a+b,0)/o.resp.length:null,rows:o.rows})).filter(o=>o.n>=minN);
+  let L=[...m.values()].map(o=>({name:best(o.names),des:best(o.des)||'–',place:o.place||'–',rng:[...o.rngs].join(', '),beats:o.beats.size,n:o.n,area:o.area,avgA:o.area/o.n,sameP:o.resp.length?o.same/o.resp.length*100:0,avgR:o.resp.length?o.resp.reduce((a,b)=>a+b,0)/o.resp.length:null,rows:o.rows})).filter(o=>o.n>=minN);
   const pr=(arr,v,lowBetter)=>{if(arr.length<2)return 1;const below=arr.filter(x=>lowBetter?x>v:x<v).length,eq=arr.filter(x=>x==v).length-1;return (below+eq/2)/(arr.length-1)};
   const A=L.map(o=>o.avgA),S=L.map(o=>o.sameP),N=L.map(o=>o.n);
   L.forEach(o=>o.score=Math.round(100*(.4*pr(S,o.sameP)+.4*pr(A,o.avgA,true)+.2*pr(N,o.n))));
@@ -1303,7 +1303,7 @@ function officerStats(rows,minN){
 let offL=[];
 function renderOfficers(rows){
   offL=officerStats(rows,+$('oMin').value);const q=$('oq').value.trim().toLowerCase();
-  const L=q?offL.filter(o=>(o.name+' '+o.rng+' '+o.des+' '+o.rows.map(r=>r.beat).join(' ')).toLowerCase().includes(q)):offL;
+  const L=q?offL.filter(o=>(o.name+' '+o.rng+' '+o.des+' '+o.place+' '+o.rows.map(r=>r.beat).join(' ')).toLowerCase().includes(q)):offL;
   const b=offL[0],fast=[...offL].sort((a,c)=>c.sameP-a.sameP||c.n-a.n)[0],small=[...offL].sort((a,c)=>a.avgA-c.avgA||c.n-a.n)[0],most=[...offL].sort((a,c)=>c.n-a.n)[0];
   $('oLede').innerHTML=b?`<strong>${esc(b.name)}</strong> (${esc(b.des)}, ${esc(b.rng)}) is the most efficient officer for these filters: ${fmt(b.n)} fires attended, ${b.sameP.toFixed(0)}% on the same day, and an average of ${fa(b.avgA)} Ha burnt per fire.`:'Not enough fires per officer for these filters. Lower the minimum fires.';
   const card=(l,o,v)=>`<div class="kpi"><b class="txt">${o?esc(o.name):'–'}</b><span>${l}${o?` · ${v(o)}`:''}</span></div>`;
@@ -1312,12 +1312,12 @@ function renderOfficers(rows){
   const t15=offL.slice(0,10);
   chart('cOff',{type:'bar',data:{labels:t15.map(o=>o.name),datasets:[{label:'Score',data:t15.map(o=>o.score),backgroundColor:t15.map((o,i)=>i<3?'#e8590c':'#123524')}]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{afterLabel:c=>{const o=t15[c.dataIndex];return `${o.des}, ${o.rng}\nFires: ${o.n} · Same day: ${o.sameP.toFixed(0)}% · Avg area: ${fa(o.avgA)} Ha`}}}},scales:{x:{min:0,max:100},y:{grid:{display:false}}}}});
   chart('cOffSc',{type:'bubble',data:{datasets:[{label:'Officers',data:offL.map(o=>({x:+(o.avgR??0).toFixed(2),y:+o.avgA.toFixed(2),r:Math.max(3,Math.min(18,Math.sqrt(o.n)*1.6)),o})),backgroundColor:offL.map(o=>o.score>=75?'#2f7d4fcc':o.score>=40?'#f08c00aa':'#c92a2aaa')}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const o=c.raw.o;return `${o.name} (${o.des}) – score ${o.score}, ${o.n} fires, ${(o.avgR??0).toFixed(1)} days, ${fa(o.avgA)} Ha/fire`}}}},scales:{x:{title:{display:true,text:'Average days from fire to visit'},beginAtZero:true},y:{title:{display:true,text:'Average area burnt per fire (Ha)'},beginAtZero:true}}}});
-  $('tOff').innerHTML=`<thead><tr><th class="n">Rank</th><th>Officer</th><th>Designation</th><th>Range</th><th class="n">Beats</th><th class="n">Fires</th><th class="n">Same-day visit</th><th class="n">Avg days to visit</th><th class="n">Avg area / fire (Ha)</th><th class="n">Total area (Ha)</th><th class="n">Score</th></tr></thead><tbody>${L.map(o=>`<tr><td class="n">${offL.indexOf(o)+1}</td><td><b>${esc(o.name)}</b></td><td>${esc(o.des)}</td><td>${esc(o.rng)}</td><td class="n">${o.beats}</td><td class="n">${fmt(o.n)}</td><td class="n">${o.sameP.toFixed(0)}%</td><td class="n">${o.avgR==null?'–':o.avgR.toFixed(1)}</td><td class="n">${fa(o.avgA)}</td><td class="n">${fa(o.area)}</td><td class="n"><span class="pill" style="background:${o.score>=75?'#2f7d4f':o.score>=40?'#f08c00':'#c92a2a'}">${o.score}</span></td></tr>`).join('')||'<tr><td colspan="11">No officers match.</td></tr>'}</tbody>`;
+  $('tOff').innerHTML=`<thead><tr><th class="n">Rank</th><th>Officer</th><th>Designation</th><th>Place of working</th><th>Range</th><th class="n">Beats</th><th class="n">Fires</th><th class="n">Same-day visit</th><th class="n">Avg days to visit</th><th class="n">Avg area / fire (Ha)</th><th class="n">Total area (Ha)</th><th class="n">Score</th></tr></thead><tbody>${L.map(o=>`<tr><td class="n">${offL.indexOf(o)+1}</td><td><b>${esc(o.name)}</b></td><td>${esc(o.des)}</td><td>${esc(o.place)}</td><td>${esc(o.rng)}</td><td class="n">${o.beats}</td><td class="n">${fmt(o.n)}</td><td class="n">${o.sameP.toFixed(0)}%</td><td class="n">${o.avgR==null?'–':o.avgR.toFixed(1)}</td><td class="n">${fa(o.avgA)}</td><td class="n">${fa(o.area)}</td><td class="n"><span class="pill" style="background:${o.score>=75?'#2f7d4f':o.score>=40?'#f08c00':'#c92a2a'}">${o.score}</span></td></tr>`).join('')||'<tr><td colspan="12">No officers match.</td></tr>'}</tbody>`;
 }
 $('oq').addEventListener('input',()=>renderOfficers(filtered()));$('oMin').addEventListener('change',()=>renderOfficers(filtered()));
-$('bOx').onclick=()=>download('ATR_officer_efficiency.xls',toXls('Officer efficiency – '+filterText(),[['Rank','Officer','Designation','Range','Beats','Fires','Same-day visit %','Avg days to visit','Avg area per fire (Ha)','Total area (Ha)','Score'],...offL.map((o,i)=>[i+1,o.name,o.des,o.rng,o.beats,o.n,o.sameP.toFixed(0),o.avgR==null?'':o.avgR.toFixed(1),o.avgA.toFixed(2),o.area.toFixed(2),o.score])]),'application/vnd.ms-excel');
+$('bOx').onclick=()=>download('ATR_officer_efficiency.xls',toXls('Officer efficiency – '+filterText(),[['Rank','Officer','Designation','Place of working','Range','Beats','Fires','Same-day visit %','Avg days to visit','Avg area per fire (Ha)','Total area (Ha)','Score'],...offL.map((o,i)=>[i+1,o.name,o.des,o.place,o.rng,o.beats,o.n,o.sameP.toFixed(0),o.avgR==null?'':o.avgR.toFixed(1),o.avgA.toFixed(2),o.area.toFixed(2),o.score])]),'application/vnd.ms-excel');
 
-function top10Html(L){return `<thead><tr><th class="n">Rank</th><th>Officer</th><th>Designation</th><th>Range</th><th class="n">Fires</th><th class="n">Same-day visit</th><th class="n">Avg area / fire (Ha)</th><th class="n">Score</th></tr></thead><tbody>${L.slice(0,10).map((o,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(o.name)}</b></td><td>${esc(o.des)}</td><td>${esc(o.rng)}</td><td class="n">${fmt(o.n)}</td><td class="n">${o.sameP.toFixed(0)}%</td><td class="n">${fa(o.avgA)}</td><td class="n"><span class="pill" style="background:${o.score>=75?'#2f7d4f':o.score>=40?'#f08c00':'#c92a2a'}">${o.score}</span></td></tr>`).join('')||'<tr><td colspan="8">Not enough fires per officer for these filters.</td></tr>'}</tbody>`}
+function top10Html(L){return `<thead><tr><th class="n">Rank</th><th>Officer</th><th>Designation</th><th>Place of working</th><th>Range</th><th class="n">Fires</th><th class="n">Same-day visit</th><th class="n">Avg area / fire (Ha)</th><th class="n">Score</th></tr></thead><tbody>${L.slice(0,10).map((o,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(o.name)}</b></td><td>${esc(o.des)}</td><td>${esc(o.place)}</td><td>${esc(o.rng)}</td><td class="n">${fmt(o.n)}</td><td class="n">${o.sameP.toFixed(0)}%</td><td class="n">${fa(o.avgA)}</td><td class="n"><span class="pill" style="background:${o.score>=75?'#2f7d4f':o.score>=40?'#f08c00':'#c92a2a'}">${o.score}</span></td></tr>`).join('')||'<tr><td colspan="9">Not enough fires per officer for these filters.</td></tr>'}</tbody>`}
 /* ---------- reports ---------- */
 const REPORTS={
   range:{t:'Range-wise abstract of fire incidents',f:rows=>abstract(rows,['div','rng'],['Division','Range'])},
@@ -1327,7 +1327,7 @@ const REPORTS={
   reason:{t:'Reason-wise fire incidents by range',f:reasonRep},
   daily:{t:'Daily fire occurrence register',f:dailyRep},
   officer:{t:'Officer-wise fire reports',f:offRep},
-  top10:{t:'Top 10 officers by efficiency',f:rows=>({head:['S.No','Officer','Designation','Range','Fires','Same-day visit %','Avg area / fire (Ha)','Score'],body:officerStats(rows).slice(0,10).map(o=>({c:[o.name,o.des,o.rng,o.n,+o.sameP.toFixed(0),+o.avgA.toFixed(2),o.score]})),num:true})}};
+  top10:{t:'Top 10 officers by efficiency',f:rows=>({head:['S.No','Officer','Designation','Place of working','Range','Fires','Same-day visit %','Avg area / fire (Ha)','Score'],body:officerStats(rows).slice(0,10).map(o=>({c:[o.name,o.des,o.place,o.rng,o.n,+o.sameP.toFixed(0),+o.avgA.toFixed(2),o.score]})),num:true})}};
 let curRep=LS.get('ffms-rep')||'range';if(!REPORTS[curRep])curRep='range';
 $('rsel').innerHTML=Object.entries(REPORTS).map(([k,v])=>`<button class="btn" data-r="${k}">${v.t.replace(' of fire incidents','').replace(' fire incidents','')}</button>`).join('');
 $('rsel').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;curRep=b.dataset.r;LS.set('ffms-rep',curRep);renderReport(filtered())};
@@ -1352,9 +1352,9 @@ function dailyRep(rows){const gd=group(rows.filter(r=>r.fd),r=>r.fd).sort((a,b)=
   body.push({cls:'tot',c:['Total',rows.filter(r=>r.fd).length,rows.filter(r=>r.fd&&r.occ=='Yes').length,+rows.reduce((s,x)=>s+(x.area||0),0).toFixed(2),'','']});
   return {head:['S.No','Fire date','Incidents','Fires occurred','Area burnt (Ha)','Ranges','Beats'],body,num:true}}
 function offRep(rows){const g=group(rows,r=>r.name+'\u0001'+r.des+'\u0001'+r.rng).sort((a,b)=>b.n-a.n);
-  const body=g.map(x=>{const p=x.k.split('\u0001');const v=x.rows.filter(r=>r.fd&&r.vd).map(r=>(new Date(r.vd)-new Date(r.fd))/864e5);return {c:[p[0]||'–',p[1]||'–',p[2],[...new Set(x.rows.map(r=>r.beat))].join(', '),x.n,+x.area.toFixed(2),v.length?+(v.reduce((s,a)=>s+a,0)/v.length).toFixed(1):'–']}});
-  body.push({cls:'tot',c:['Total','','','',rows.length,+rows.reduce((s,x)=>s+(x.area||0),0).toFixed(2),'']});
-  return {head:['S.No','Officer','Designation','Range','Beats','Reports','Area burnt (Ha)','Avg days fire→visit'],body,num:true}}
+  const body=g.map(x=>{const p=x.k.split('\u0001');const v=x.rows.filter(r=>r.fd&&r.vd).map(r=>(new Date(r.vd)-new Date(r.fd))/864e5);return {c:[p[0]||'–',p[1]||'–',x.rows.find(r=>r.place)?.place||'–',p[2],[...new Set(x.rows.map(r=>r.beat))].join(', '),x.n,+x.area.toFixed(2),v.length?+(v.reduce((s,a)=>s+a,0)/v.length).toFixed(1):'–']}});
+  body.push({cls:'tot',c:['Total','','','','',rows.length,+rows.reduce((s,x)=>s+(x.area||0),0).toFixed(2),'']});
+  return {head:['S.No','Officer','Designation','Place of working','Range','Beats','Reports','Area burnt (Ha)','Avg days fire→visit'],body,num:true}}
 let lastRep=null;
 function renderReport(rows){
   document.querySelectorAll('#rsel button').forEach(b=>b.classList.toggle('on',b.dataset.r==curRep));
