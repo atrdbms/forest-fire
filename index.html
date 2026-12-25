@@ -1440,7 +1440,7 @@ const FSI=(()=>{
   function state(){
     const t=iso(new Date()),link=`<a class="btn" href="${h(portal(t,t))}" target="_blank" rel="noopener">Open the FSI portal</a>`;
     if(!inApp){
-      $('aState').innerHTML=`<h3>${A?'Update the ATR-DBMS app':'Alerts come in the ATR-DBMS app'}</h3><p>${A?'This phone has an older app. Install the latest update to get fire alerts with an alarm.':'Phones with the ATR-DBMS app check the FSI portal every 5 minutes. A new fire point opens a popup and sounds a 10-second alarm for the staff in charge of that place. In a browser you can see today\'s fire points on the portal itself.'}</p><div class="tools" style="margin:0">${link}</div>`;return}
+      $('aState').innerHTML=`<h3>${A?'Update the ATR-DBMS app':'Alerts come in the ATR-DBMS app'}</h3><p>${A?'This phone has an older app. Install the latest update to get fire alerts with an alarm.':'Phones with the ATR-DBMS app check the FSI portal every 5 minutes. A new fire point opens a popup and sounds a siren for the staff in charge of that place. In a browser you can see today\'s fire points on the portal itself.'}</p><div class="tools" style="margin:0">${link}</div>`;return}
     let s={};try{s=JSON.parse(A.fireStatus())}catch(e){}
     const bad=s.error||!s.on||!s.notifications;
     $('aState').innerHTML=`<h3><span><span class="sw" style="background:${bad?'#c92a2a':'#2f7d4f'}"></span>${s.on?(s.area===''?'This phone is not checking':`This phone checks every ${h(s.everyMin)} minutes`):'Fire alerts are switched off'}</span></h3>
