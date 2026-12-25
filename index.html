@@ -782,11 +782,13 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
 .ofh label{font-size:13px;display:flex;gap:6px;align-items:center}.ofh select{height:36px;border:0;border-radius:8px;padding:0 8px;max-width:60vw;background:#fff;color:var(--ink)}
 .ofk{display:flex;gap:4px 20px;flex-wrap:wrap;padding:8px max(2vw,14px);background:#fffdf9;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
 .ofk b{color:var(--ink);font-size:15px}
-.ofb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,42%)}
+.ofb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}.ofb.list{grid-template-columns:minmax(0,1fr) minmax(360px,42%)}.ofb:not(.list) .oflist{display:none}
 #offMap{min-height:0;background:#20302a}.oflist{overflow:auto;min-height:0;background:#fff}
 #tOffF tbody tr{cursor:pointer}#tOffF tbody tr:hover td{background:#fff4ec}#tOffF tr.sel td{background:#ffe3cf!important}
 .atrlbl.f span{color:#fff;background:#123524e6;border-radius:4px;padding:2px 4px;text-shadow:none}
-@media(max-width:900px){.ofb{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.ofh>div{flex-basis:calc(100% - 110px);min-width:0}.ofh h2{font-size:17px}.ofh .x{order:-1}.ofh>div{order:-2}}
+@media(max-width:900px){.ofb.list{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,2fr) minmax(0,3fr)}
+  .ofh{padding:8px 12px;gap:6px 8px}.ofh>div{min-width:0;flex-basis:0}.ofh h2{font-size:16px}.ofh h2,.ofh p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ofh p{font-size:12px}.ofh .btn{padding:6px 10px;font-size:13px}.ofh label{order:1;width:100%}.ofh select{flex:1;max-width:none}
+  .ofk{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:5px 12px;gap:14px}.ofk span{flex:none}.ofk b{font-size:13px}}
 @media(max-width:600px){.brand{gap:8px}.brand .logo{width:48px;height:48px}.filters{position:static}.brand .src{margin-left:0}.tools input[type=search]{min-width:0}}
 @media print{
   header.top,.filters,.rsel,.tools,footer,.noprint,#offBox{display:none!important}
@@ -967,9 +969,9 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
 <div id="offBox" role="dialog" aria-modal="true" aria-labelledby="ofName">
   <div class="ofh"><div><h2 id="ofName"></h2><p id="ofSub"></p></div>
     <label id="ofPostL">Show <select id="ofPost"></select></label>
-    <button class="btn" id="ofXls">Download Excel</button><button class="btn x" id="ofClose">✕ Close</button></div>
+    <button class="btn" id="ofList" aria-expanded="false" aria-controls="ofListBox"></button><button class="btn" id="ofClose">✕ Close</button></div>
   <div class="ofk" id="ofKpis"></div>
-  <div class="ofb"><div id="offMap"></div><div class="oflist"><table class="t" id="tOffF"></table></div></div>
+  <div class="ofb"><div id="offMap"></div><div class="oflist" id="ofListBox"><div style="padding:8px 10px"><button class="btn sm" id="ofXls">Download Excel</button></div><table class="t" id="tOffF"></table></div></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1380,11 +1382,12 @@ const OFF=(()=>{
     if(typeof ATRGEO!='undefined'){const g=L.geoJSON(geoFC('beats'),{interactive:false,style:()=>({color:'#ffd43b',weight:1.5,fill:false})});beats=lblPts(g,p=>p.Beat);beatL.addLayer(g)}
     beatL.addTo(m);pts=L.layerGroup().addTo(m);lbls=L.layerGroup().addTo(m);
     L.control.layers(base,{'Beat boundaries':beatL},{position:'topright'}).addTo(m);L.control.scale({imperial:false}).addTo(m);
-    m.on('moveend overlayadd overlayremove',labels);
+    m.on('moveend resize overlayadd overlayremove',labels);
   }
   /* as many fire IDs as fit without covering each other; more appear on zooming in */
   function labels(){
     lbls.clearLayers();const bb=m.getBounds(),used=[];
+    marks.forEach(x=>{if(x)x.getPopup().options.maxHeight=Math.max(150,m.getSize().y-90)}); // details must fit the map's present size
     const put=(ll,t,cls,w,dy)=>{if(!bb.contains(ll))return;const p=m.latLngToContainerPoint(ll),b=[p.x-w/2,p.y+dy-9,p.x+w/2,p.y+dy+9];
       if(used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))return;used.push(b);
       L.marker(ll,{icon:L.divIcon({className:'atrlbl '+cls,html:`<span style="top:${dy}px">${esc(t)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(lbls)};
@@ -1392,15 +1395,19 @@ const OFF=(()=>{
     if(m.hasLayer(beatL)&&m.getZoom()>=11)beats.forEach(b=>put(b.ll,b.t,'b',b.t.length*7,0));
   }
   function select(i,scroll){$('tOffF').querySelectorAll('tr.sel').forEach(t=>t.classList.remove('sel'));const tr=$('tOffF').querySelector(`tr[data-i="${i}"]`);if(tr){tr.classList.add('sel');if(scroll)tr.scrollIntoView({block:'center'})}}
+  /* the map opens in full view; the list shares the screen only when it is asked for */
+  function list(on){
+    document.querySelector('.ofb').classList.toggle('list',on);$('ofList').textContent=on?'Full map':`Fire list (${fmt(rows.length)})`;$('ofList').setAttribute('aria-expanded',on);
+    if(m)m.invalidateSize({animate:false})}
+  const listOn=()=>document.querySelector('.ofb').classList.contains('list');
   function draw(){
-    const p=$('ofPost').value;rows=all.filter(r=>!p||post(r)==p).sort((a,b)=>a.fd<b.fd?1:a.fd>b.fd?-1:(+b.id||0)-(+a.id||0));
+    const p=$('ofPost').value;rows=all.filter(r=>!p||post(r)==p).sort((a,b)=>a.fd<b.fd?1:a.fd>b.fd?-1:(+b.id||0)-(+a.id||0));list(listOn());
     const fire=rows.filter(r=>r.occ=='Yes'),loc=rows.filter(r=>r.lat&&r.lon).length;
     $('ofSub').textContent=[...new Set(rows.map(r=>r.des).filter(Boolean))].join(', ')+(rows.find(r=>r.place)?' · '+rows.find(r=>r.place).place:'')+' · '+filterText();
     $('ofKpis').innerHTML=[['Records',fmt(rows.length)],['Fires occurred',fmt(fire.length)],['Not occurred',fmt(rows.filter(r=>r.occ=='No').length)],['Area burnt (Ha)',fa(rows.reduce((s,r)=>s+(r.area||0),0))],['Beats',fmt(new Set(rows.map(r=>r.beat)).size)]].map(([l,v])=>`<span>${l} <b>${v}</b></span>`).join('')+(loc<rows.length?`<span>${fmt(rows.length-loc)} without a location, in the list only</span>`:'');
     $('tOffF').innerHTML=`<thead><tr>${LC.map(([,l,n])=>`<th${n?' class="n"':''}>${l}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-i="${i}">${LC.map(([k,,n])=>`<td${n?' class="n"':''}>${k=='id'?`<button class="ofl"><b>${esc(r.id)}</b></button>`:cell(r,k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
     if(!m)return;
-    m.closePopup();pts.clearLayers();const h=Math.max(150,m.getSize().y-90);
-    marks=rows.map((r,i)=>r.lat&&r.lon?L.circleMarker([r.lat,r.lon],{radius:r.occ=='Yes'?7:5,color:'#fff',weight:1.5,fillColor:r.occ=='Yes'?rc(r.rsn):'#ffffff',fillOpacity:.95}).bindPopup(()=>popup(r,true),{maxHeight:h}).on('click',()=>select(i,true)):null);
+    m.closePopup();pts.clearLayers();    marks=rows.map((r,i)=>r.lat&&r.lon?L.circleMarker([r.lat,r.lon],{radius:r.occ=='Yes'?7:5,color:'#fff',weight:1.5,fillColor:r.occ=='Yes'?rc(r.rsn):'#ffffff',fillOpacity:.95}).bindPopup(()=>popup(r,true)).on('click',()=>select(i,true)):null);
     for(let i=marks.length;i--;)if(marks[i])marks[i].addTo(pts); // newest on top
     const on=marks.filter(Boolean);
     if(on.length)m.fitBounds(L.latLngBounds(on.map(x=>x.getLatLng())).pad(.1),{maxZoom:14,animate:false});
@@ -1414,17 +1421,18 @@ const OFF=(()=>{
     const g=group(all,post).sort((a,b)=>b.n-a.n);
     $('ofPost').innerHTML=`<option value="">All records (${fmt(all.length)})</option>`+g.map(x=>`<option value="${esc(x.k)}">${esc(x.k)} (${fmt(x.n)})</option>`).join('');
     $('ofPost').value=p&&g.some(x=>x.k==p)?p:'';$('ofPostL').style.display=g.length>1?'':'none';
-    init();if(m)m.invalidateSize({animate:false});else toast('Map library not loaded');
+    init();list(false);if(m)m.invalidateSize({animate:false});else toast('Map library not loaded');
     draw();document.querySelector('.oflist').scrollTop=0;$('ofClose').focus();
   }
   function hide(){if(!box.classList.contains('on'))return;box.classList.remove('on');document.documentElement.style.overflow='';if(m)m.closePopup();if(back&&back.isConnected)back.focus()}
   const close=()=>history.state&&history.state.of?history.back():hide();
   if(history.state&&history.state.of)history.replaceState(null,''); // page reloaded while the map was open
   window.addEventListener('popstate',hide);
-  $('ofClose').onclick=close;$('ofPost').onchange=draw;
+  $('ofClose').onclick=close;$('ofPost').onchange=draw;$('ofList').onclick=()=>{list(!listOn());const t=$('tOffF').querySelector('tr.sel');if(t&&listOn())t.scrollIntoView({block:'center'})};
   document.addEventListener('keydown',e=>{if(e.key=='Escape'&&box.classList.contains('on'))close()});
   $('tOffF').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i;select(i);
     if(!marks[i]){toast('This record has no latitude and longitude.');return}
+    if(innerWidth<=900)list(false); // small screen: the map gets the whole screen back
     m.setView(marks[i].getLatLng(),Math.max(14,m.getZoom()),{animate:false});marks[i].openPopup()});
   $('ofXls').onclick=()=>{const H=COLS.map(c=>c[1]);download(`ATR_fires_${$('ofName').textContent.replace(/[^A-Za-z0-9]+/g,'_')}.xls`,toXls(`Fires of ${$('ofName').textContent} – ${filterText()}`,[H,...rows.map(x=>COLS.map(([k])=>k=='fd'||k=='vd'?dmy(x[k]):k=='area'?(x.areaRaw??''):x[k]))]),'application/vnd.ms-excel')};
   // capture: Leaflet stops clicks inside its popups from reaching the document
