@@ -7,7 +7,7 @@ on:
     - cron: '12,42 * * * *'
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-9pqsl8]
+    branches: [main]
     paths: ['tools/tgfmis_*', 'tools/fsi_fires.py', '.github/workflows/tgfmis-fires.yml']
 permissions:
   contents: write
