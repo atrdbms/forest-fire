@@ -1453,7 +1453,7 @@ const FSI=(()=>{
   function who(s){
     if(s.area===undefined)return'';
     const me=[s.name,s.post].filter(Boolean).map(h).join(', ');
-    if(!s.area)return`<p><b>No fire alerts on this phone.</b> Alerts go to the staff in charge of the beat, section, range or division.${me?` This phone is registered to ${me}.`:' Register your name in the app first.'}</p>`;
+    if(!s.area)return`<p><b>No fire alerts on this phone.</b> ${s.placed===false?'Your basecamp is not set, or not in the base camp list. Set it in the Employee Database.':'Alerts go to the staff in charge of the beat, section, range or division, and to basecamp watchers.'}${me?` This phone is registered to ${me}.`:' Register your name in the app first.'}</p>`;
     return`<p>Alerts on this phone: <b>${h(s.area)}</b>${me?` (${me})`:''}${s.placed===false?'<br>Your place of working is not on the beat map, so this phone gets every fire. Correct it in the Employee Database.':''}</p>`;
   }
   function load(){
