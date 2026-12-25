@@ -1,0 +1,32 @@
+name: TGFMIS fire records for the sheet
+# Reads the public Fire Point Details report of TGFMIS (tools/tgfmis_fires.py) and keeps the matched records in the branch
+# "tgfmis-data" as one file, tgfmis.json, in one commit that is replaced each time. The script of the FFMIS Google Sheet
+# (apps-script/tgfmis-import.gs) takes them from there. GitHub often starts scheduled runs some minutes late.
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, claude/project-thread-9pqsl8]
+    paths: ['tools/tgfmis_*', 'tools/fsi_fires.py', '.github/workflows/tgfmis-fires.yml']
+permissions:
+  contents: write
+concurrency:
+  group: tgfmis-fires
+jobs:
+  fires:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          pip install --quiet xlrd==2.0.1
+          mkdir "$RUNNER_TEMP/out"
+          python3 tools/tgfmis_fires.py "$RUNNER_TEMP/out/tgfmis.json"
+          cd "$RUNNER_TEMP/out"
+          git init -q -b tgfmis-data
+          git add tgfmis.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'TGFMIS fire records'
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" tgfmis-data
+        env:
+          TOKEN: ${{ github.token }}
