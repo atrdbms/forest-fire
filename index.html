@@ -1457,8 +1457,8 @@ const FSI=(()=>{
     let L;try{L=JSON.parse(txt)}catch(e){}
     if(!L){$('aCount').textContent='';$('tFsi').innerHTML='<tbody><tr><td>Could not reach the FSI portal. Check the internet and press Show again.</td></tr></tbody>';return}
     $('aCount').textContent=L.length+(L.length==1?' fire point':' fire points');
-    $('tFsi').innerHTML='<thead><tr><th>Date</th><th>Time</th><th>Beat</th><th>Range</th><th>Division</th><th>Satellite</th><th>Location</th></tr></thead><tbody>'+
-      (L.map(x=>`<tr><td>${h(dmy(x.date))}</td><td>${h(x.time)}</td><td>${h(x.beat)}</td><td>${h(x.range)}</td><td>${h(x.division)}</td><td>${h(x.source)}</td><td><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.lat+','+x.lon)}" target="_blank" rel="noopener">${h(x.lat)}, ${h(x.lon)}</a></td></tr>`).join('')||'<tr><td colspan="7">No fire points in these dates.</td></tr>')+'</tbody>';
+    $('tFsi').innerHTML='<thead><tr><th>Date</th><th>Time</th><th>Beat</th><th>Range</th><th>Division</th><th>Satellite</th><th>Latitude, longitude</th><th>Go to it</th></tr></thead><tbody>'+
+      (L.map(x=>`<tr><td>${h(dmy(x.date))}</td><td>${h(x.time)}</td><td>${h(x.beat)}</td><td>${h(x.range)}</td><td>${h(x.division)}</td><td>${h(x.source)}</td><td><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.lat+','+x.lon)}" target="_blank" rel="noopener">${h(x.lat)}, ${h(x.lon)}</a></td><td><a href="https://atrdbms.github.io/atr-dbms/#map?to=${encodeURIComponent(x.lat)},${encodeURIComponent(x.lon)}&name=${encodeURIComponent('Fire: '+x.beat)}">Add to Geo Tracker</a></td></tr>`).join('')||'<tr><td colspan="8">No fire points in these dates.</td></tr>')+'</tbody>';
   };
   return{open(){
     const on=document.querySelector('#tabs a.on');$('tabs').scrollLeft=on.offsetLeft-16; // last tab: bring it into view on a phone
