@@ -13,7 +13,7 @@ Open `index.html` in a browser, or view it on GitHub Pages: https://atrdbms.gith
 - Reason-wise analysis
 - Click an officer's name (records, officer ranking, charts, reports, map popups) to see that officer's fire points on a map with their fire IDs, and the list beside it
 - Reports (range, section, beat, month, reason, daily register, officer-wise) with print / PDF / Excel / CSV
-- FSI alerts (`#alerts`): inside the ATR-DBMS Android app, status of the 5-minute check of the FSI portal, a Test alarm button and the circle's fire points between two dates. In a browser the same list comes from `fires.json` in the branch `fsi-data`, which `.github/workflows/fsi-fires.yml` reads from the portal every few minutes (`tools/fsi_fires.py`)
+- FSI alerts (`#alerts`): inside the ATR-DBMS Android app, status of the 5-minute check of the FSI portal, a Test alarm button and the circle's fire points between two dates. In a browser the same list comes from a Google script web app that reads the portal, at most once in 4 minutes. Its code is `apps-script/fsi-fires.gs`; paste a change into the script project "FSI fire points (Forest Fire page)" and deploy a new version of the same deployment
 
 ## Data
 Data comes from the FFMIS Google Sheet (tab `FFMS-details`). The site syncs with the sheet automatically when opened and every 5 minutes (the sheet must be shared as "Anyone with the link can view"). If the sheet cannot be reached, the saved copy bundled in the page is shown.
