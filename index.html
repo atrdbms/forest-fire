@@ -1533,14 +1533,14 @@ function render(bg){keepView=!!bg;
   if(v=='alerts'&&!bg)FSI.open();
 }
 /* ---------- FSI alerts: the ATR-DBMS app checks the portal every 5 minutes (FireWatch.java) and lists its fire points here.
-   The portal does not let other websites read or show it, so in a browser the list comes from the copy that
-   .github/workflows/fsi-fires.yml reads from the portal every few minutes (branch fsi-data). ---------- */
+   The portal does not let other websites read or show it, so in a browser the list comes from a Google
+   script that reads the portal, at most once in 4 minutes (apps-script/fsi-fires.gs). ---------- */
 const FSI=(()=>{
   const A=window.ATRApp,inApp=!!(A&&A.fireFetch),h=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const iso=d=>new Date(d.getTime()+19800000).toISOString().slice(0,10),dmy=s=>s.split('-').reverse().join('-'); // India date
   const when=t=>new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
   const portal=(f,t)=>`https://fsiforestfire.gov.in/FirePointSearch/Search?FromDate=${f}&__Invariant=FromDate&ToDate=${t}&__Invariant=ToDate&Source=Both&State=32&Circle=272&Division=`;
-  const WEB='https://raw.githubusercontent.com/atrdbms/forest-fire/fsi-data/fires.json';
+  const WEB='https://script.google.com/macros/s/AKfycbxNIOoDePHL58kNANaOk7Gr-lG8SnL28cbNV2CCbP3rGRjA2huHpAVW-O9jJPyvgPRZ/exec';
   let req=0,timer,web=null;
   function state(){
     const t=iso(new Date()),link=`<a class="btn" href="${h(portal(t,t))}" target="_blank" rel="noopener">Open the FSI portal</a>`;
@@ -1554,16 +1554,16 @@ const FSI=(()=>{
       <div class="tools" style="margin:0"><button class="btn pri" id="aTest">Test alarm</button>${s.overlay===false&&A.fireOverlay?'<button class="btn" id="aOver">Show the popup over other apps</button>':''}${link}</div>`;
     $('aTest').onclick=()=>A.fireTest();if($('aOver'))$('aOver').onclick=()=>A.fireOverlay();
   }
-  // browser: when the copy of the portal's list was read
+  // browser: when the script last read the portal
   function webState(){
     if(!web)return'';
     const t=Date.parse(web.checked),old=Date.now()-t>36e5;
     return`<p>List last read from the FSI portal: <b>${h(when(t))}</b>.${old?' <b>This is more than an hour ago.</b> Open the FSI portal for the newest fire points.':' It is read again every few minutes.'}</p>`;
   }
   function webLoad(f,t){
-    const id=++req;
-    fetch(WEB+'?t='+Math.floor(Date.now()/6e4),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{web=j;state();__atrFires(id,JSON.stringify(j.fires.filter(x=>x.date>=f&&x.date<=t)))})
-      .catch(()=>__atrFires(id,'null'));
+    const id=++req,show=()=>{state();__atrFires(id,web?JSON.stringify(web.fires.filter(x=>x.date>=f&&x.date<=t)):'null')};
+    // a failed read keeps the list already on the page, with the time it was read
+    fetch(WEB,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.fires)throw 0;web=j}).catch(()=>{}).then(show);
   }
   // whose fires this phone alerts to (app builds from 2.0.69 on tell it)
   function who(s){

@@ -3,7 +3,7 @@
  * The portal does not let other websites read it. Stand-alone script of the account of the modules, deployed as a
  * web app (execute as: me, access: anyone). It takes no input, reads only this portal and circle, and opens no Google file.
  *
- * Same rules as tools/fsi_fires.py and the ATR-DBMS app: the beat names come from the reserve's own beat map.
+ * Same rules as the ATR-DBMS app (FirePoints.java): the beat names come from the reserve's own beat map.
  */
 var PORTAL = 'https://fsiforestfire.gov.in/FirePointSearch/Search';
 var BEATS = 'https://raw.githubusercontent.com/atrdbms/atr-dbms/main/assets/map/beats.js';
