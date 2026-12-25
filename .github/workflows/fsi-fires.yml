@@ -4,7 +4,7 @@ name: FSI fire points for the browser
 # GitHub often starts scheduled runs some minutes late; phones with the app check the portal themselves.
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
