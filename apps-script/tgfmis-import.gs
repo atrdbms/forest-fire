@@ -1,18 +1,16 @@
 /**
  * Puts the TGFMIS fire records into this sheet (tab FFMS-details). Bound to the FFMIS Google Sheet, account of the modules.
  *
- * The records come from tgfmis.json, which .github/workflows/tgfmis-fires.yml in atrdbms/forest-fire reads from the
- * portal and matches with the beat map and the Employee Database (tools/tgfmis_fires.py).
- *
- * - A new fire is added below the last record. A fire already in the sheet (same year and ID, or same place and date) is
- *   not added again.
- * - When TGFMIS changes a fire later (it was attended, the area was corrected), only the changed cells are written, so a
- *   correction made by hand in the sheet stays.
- * - Nothing is ever deleted. The tab "TGFMIS import" lists every imported fire and what to check.
+ * Every 30 minutes it reads the public "Fire Point Details" report of the TGFMIS portal for the Amarabad TR circle
+ * (the other file, tgfmis-portal.gs) and
+ * - adds a new fire below the last record. A fire already in the sheet (same year and ID, or same place and date) is not
+ *   added again;
+ * - when TGFMIS changes a fire later (it was attended, the area was corrected), writes only the changed cells, so a
+ *   correction made by hand in the sheet stays;
+ * - never deletes anything. The tab "TGFMIS import" lists every imported fire and what to check.
  *
  * Set up once: run setup().
  */
-var SOURCE = 'https://raw.githubusercontent.com/atrdbms/forest-fire/tgfmis-data/tgfmis.json';
 var RECORDS = 'FFMS-details', PLACES = 'Place of working', LOG = 'TGFMIS import';
 var TYPE_COLUMN = 17;   // Q: "Type". Column P (Place of working) fills itself and is never written.
 var FIELDS = ['year', 'id', 'division', 'range', 'section', 'beat', 'lat', 'lon', 'fireDate', 'visitDate', 'occurred', 'area',
@@ -31,7 +29,7 @@ function importTgfmis() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
-    var data = JSON.parse(UrlFetchApp.fetch(SOURCE + '?t=' + Date.now()).getContentText());
+    var fires = tgfmisFires();
     var book = SpreadsheetApp.getActiveSpreadsheet(), sheet = book.getSheetByName(RECORDS);
     var head = sheet.getRange(1, 1, 1, TYPE_COLUMN).getValues()[0].map(function (h) { return String(h).toLowerCase().replace(/[^a-z]/g, ''); });
     ['year', 'fireid', 'division', 'range', 'section', 'beat', 'lat', 'long', 'firedate', 'visitdate', 'fireoccur', 'area', 'reason', 'name',
@@ -55,7 +53,7 @@ function importTgfmis() {
     });
 
     var added = [], addedLog = [], changed = 0, now = Utilities.formatDate(new Date(), zone, 'dd-MM-yyyy HH:mm');
-    data.fires.forEach(function (f) {
+    fires.forEach(function (f) {
       var id = f.year + '|' + f.id, values = FIELDS.map(function (k) { return safe(f[k]); }).concat(safe(f.type));
       var row = byId[id] || byPlace[placeKey(f.lat, f.lon, f.fireDate)], old = logged[id];
       var entry = [f.year, f.id, f.fireDate, f.notes.join('. '), safe(f.portal.name), safe(f.portal.beat), now, JSON.stringify(values)];
@@ -85,8 +83,8 @@ function importTgfmis() {
       sheet.getRange(first, TYPE_COLUMN, added.length, 1).setValues(added.map(function (v) { return [v[FIELDS.length]]; }));
     }
     if (addedLog.length) log.getRange(log.getLastRow() + 1, 1, addedLog.length, LOG_HEAD.length).setValues(addedLog);
-    addPlaces(book, data.fires);
-    console.log(added.length + ' added, ' + changed + ' changed, portal read ' + data.checked);
+    addPlaces(book, fires);
+    console.log(added.length + ' added, ' + changed + ' changed');
   } finally {
     lock.releaseLock();
   }
