@@ -1026,7 +1026,7 @@ let ALL=[],ASOF='';
 function normReason(r){r=(r||'').replace(/\s+/g,' ').trim();if(!r)return 'Not recorded';if(/ntfp/i.test(r))return 'For the Collection of NTFP';return r}
 function mk(a){
   const fd=a[8]||'';const m=fd?+fd.slice(5,7):0;
-  return {y:String(a[0]),id:String(a[1]),div:a[2],rng:a[3],sec:a[4],beat:a[5],lat:a[6],lon:a[7],fd,vd:a[9]||'',m,occ:a[10]||'Not recorded',area:a[11]==null?0:a[11],areaRaw:a[11],rsn:normReason(a[12]),name:a[13],des:a[14],place:a[15]||''};
+  return {y:String(a[0]),id:String(a[1]),div:a[2],rng:a[3],sec:a[4],beat:a[5],lat:a[6],lon:a[7],fd,vd:a[9]||'',m,occ:a[10]||'Not recorded',area:a[11]==null?0:a[11],areaRaw:a[11],rsn:normReason(a[12]),name:a[13],des:a[14],place:a[15]||'',type:a[16]||''};
 }
 function loadSnap(){
   const D=SNAP.dict;ALL=SNAP.rows.map(r=>mk(r.map((v,i)=>D[i]?D[i][v]:v)));ASOF='Snapshot '+SNAP.asof;
@@ -1043,9 +1043,9 @@ function fromRows(rows){
   const hi=rows.findIndex(r=>r.some(c=>/division/i.test(c))&&r.some(c=>/beat/i.test(c)));if(hi<0)throw new Error('Could not find the header row (Year, Division, Range, Section, Beat…)');
   const H=rows[hi].map(h=>h.toLowerCase().replace(/[^a-z]/g,''));
   const col=k=>H.findIndex(h=>h.startsWith(k));
-  const c={y:col('year'),id:col('fireid'),div:col('division'),rng:col('range'),sec:col('section'),beat:col('beat'),lat:col('lat'),lon:col('lon'),fd:col('firedate'),vd:col('visitdate'),occ:col('fireoccur'),area:col('area'),rsn:col('reason'),name:col('name'),des:col('designation'),place:col('placeofwork')};
+  const c={y:col('year'),id:col('fireid'),div:col('division'),rng:col('range'),sec:col('section'),beat:col('beat'),lat:col('lat'),lon:col('lon'),fd:col('firedate'),vd:col('visitdate'),occ:col('fireoccur'),area:col('area'),rsn:col('reason'),name:col('name'),des:col('designation'),place:col('placeofwork'),type:col('type')};
   const g=(r,k)=>c[k]>=0?(r[c[k]]||'').replace(/\s+/g,' ').trim():'';const num=s=>{const v=parseFloat(s);return isNaN(v)?null:v};
-  return rows.slice(hi+1).filter(r=>g(r,'div')||g(r,'beat')).map(r=>mk([g(r,'y'),g(r,'id'),g(r,'div'),g(r,'rng'),g(r,'sec'),g(r,'beat'),num(g(r,'lat')),num(g(r,'lon')),pdate(g(r,'fd')),pdate(g(r,'vd')),g(r,'occ'),num(g(r,'area')),g(r,'rsn'),g(r,'name'),g(r,'des'),g(r,'place')]));
+  return rows.slice(hi+1).filter(r=>g(r,'div')||g(r,'beat')).map(r=>mk([g(r,'y'),g(r,'id'),g(r,'div'),g(r,'rng'),g(r,'sec'),g(r,'beat'),num(g(r,'lat')),num(g(r,'lon')),pdate(g(r,'fd')),pdate(g(r,'vd')),g(r,'occ'),num(g(r,'area')),g(r,'rsn'),g(r,'name'),g(r,'des'),g(r,'place'),g(r,'type')]));
 }
 
 /* ---------- filters ---------- */
@@ -1135,7 +1135,7 @@ function initMap(){
 function popup(r){return `<b style="font-size:14px">Fire ID ${esc(r.id)}</b> <span class="pill" style="background:${rc(r.rsn)}">${esc(r.rsn)}</span><table>
 <tr><td>Year</td><td>${esc(r.y)}</td></tr><tr><td>Fire date</td><td>${esc(r.fd.split('-').reverse().join('/'))}</td></tr><tr><td>Visit date</td><td>${esc(r.vd.split('-').reverse().join('/'))}</td></tr>
 <tr><td>Division</td><td>${esc(r.div)}</td></tr><tr><td>Range</td><td>${esc(r.rng)}</td></tr><tr><td>Section</td><td>${esc(r.sec)}</td></tr><tr><td>Beat</td><td>${esc(r.beat)}</td></tr>
-<tr><td>Fire occurred</td><td>${esc(r.occ)}</td></tr><tr><td>Area burnt</td><td>${r.areaRaw==null?'–':fa(r.area)+' Ha'}</td></tr><tr><td>Reported by</td><td>${esc(r.name)} (${esc(r.des)})</td></tr>${r.place?`<tr><td>Place of working</td><td>${esc(r.place)}</td></tr>`:''}
+<tr><td>Fire occurred</td><td>${esc(r.occ)}</td></tr>${r.type?`<tr><td>Type</td><td>${esc(r.type)}</td></tr>`:''}<tr><td>Area burnt</td><td>${r.areaRaw==null?'–':fa(r.area)+' Ha'}</td></tr><tr><td>Reported by</td><td>${esc(r.name)} (${esc(r.des)})</td></tr>${r.place?`<tr><td>Place of working</td><td>${esc(r.place)}</td></tr>`:''}
 <tr><td>Lat / Long</td><td>${r.lat}, ${r.lon}</td></tr></table><a href="https://www.google.com/maps?q=${r.lat},${r.lon}&t=k" target="_blank" rel="noopener">Open in Google Maps</a>`}
 function renderMap(rows){
   if(!mapReady)return;
@@ -1268,7 +1268,7 @@ $('bRiskCsv').onclick=()=>{if(!riskReady)return;const H=['Grid ID','Risk class',
   download('ATR_grid_fire_risk.csv','﻿'+[H,...R].map(r=>r.map(csvq).join(',')).join('\n'),'text/csv')};
 
 /* ---------- records ---------- */
-const COLS=[['y','Year'],['id','Fire ID'],['div','Division'],['rng','Range'],['sec','Section'],['beat','Beat'],['lat','Latitude',1],['lon','Longitude',1],['fd','Fire Date'],['vd','Visit Date'],['occ','Fire Occured'],['area','Area Burnt (Ha)',1],['rsn','Reason'],['name','Name'],['des','Designation'],['place','Place of working']];
+const COLS=[['y','Year'],['id','Fire ID'],['div','Division'],['rng','Range'],['sec','Section'],['beat','Beat'],['lat','Latitude',1],['lon','Longitude',1],['fd','Fire Date'],['vd','Visit Date'],['occ','Fire Occured'],['type','Type'],['area','Area Burnt (Ha)',1],['rsn','Reason'],['name','Name'],['des','Designation'],['place','Place of working']];
 let page=0,sortK='fd',sortD=-1;const PS=50;
 function recRows(rows){const q=$('q').value.trim().toLowerCase();let r=q?rows.filter(x=>COLS.some(([k])=>String(x[k]??'').toLowerCase().includes(q))):rows.slice();
   r.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(sortK=='id'){x=+x||0;y=+y||0}return (x>y?1:x<y?-1:0)*sortD});return r}
@@ -1276,7 +1276,7 @@ const dmy=s=>s?s.split('-').reverse().join('/'):'';
 function cell(r,k){if(k=='fd'||k=='vd')return dmy(r[k]);if(k=='area')return r.areaRaw==null?'':fa(r.area);if(k=='rsn')return `<span class="pill" style="background:${rc(r.rsn)}">${esc(r.rsn)}</span>`;if(k=='occ')return r.occ=='Yes'?'<b style="color:#c92a2a">Yes</b>':esc(r.occ);return esc(r[k])}
 function renderRecords(rows){
   const r=recRows(rows);const pages=Math.max(1,Math.ceil(r.length/PS));page=Math.min(page,pages-1);
-  $('tRec').innerHTML=`<thead><tr>${COLS.map(([k,l,n])=>`<th class="s${n?' n':''}" data-k="${k}">${l}${sortK==k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${r.slice(page*PS,page*PS+PS).map(x=>`<tr>${COLS.map(([k,,n])=>`<td${n?' class="n"':''}>${cell(x,k)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="16">No records match.</td></tr>`}</tbody>`;
+  $('tRec').innerHTML=`<thead><tr>${COLS.map(([k,l,n])=>`<th class="s${n?' n':''}" data-k="${k}">${l}${sortK==k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${r.slice(page*PS,page*PS+PS).map(x=>`<tr>${COLS.map(([k,,n])=>`<td${n?' class="n"':''}>${cell(x,k)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="17">No records match.</td></tr>`}</tbody>`;
   $('pager').innerHTML=`<span>${fmt(r.length)} records · page ${page+1} of ${pages}</span><button class="btn sm" data-p="0" ${page==0?'disabled':''}>First</button><button class="btn sm" data-p="${page-1}" ${page==0?'disabled':''}>Prev</button><button class="btn sm" data-p="${page+1}" ${page>=pages-1?'disabled':''}>Next</button><button class="btn sm" data-p="${pages-1}" ${page>=pages-1?'disabled':''}>Last</button>`;
 }
 $('tRec').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(sortK==k)sortD=-sortD;else{sortK=k;sortD=1}renderRecords(filtered())});
@@ -1399,7 +1399,7 @@ async function syncSheet(manual){
     if(!r.ok)throw new Error('HTTP '+r.status);const txt=await r.text();if(/<html/i.test(txt.slice(0,300)))throw new Error('not shared');
     const list=fromRows(parseCSV(txt));if(!list.length)throw new Error('no rows');
     for(const x of list){const s=SNAPIDX.get(x.y+'|'+x.id);if(!s)continue;for(const k of ['fd','vd','div','rng','sec','beat','rsn','name','des'])if(!x[k]||x[k]=='Not recorded')x[k]=s[k];if(x.lat==null)x.lat=s.lat;if(x.lon==null)x.lon=s.lon;if(x.areaRaw==null&&s.areaRaw!=null){x.area=s.area;x.areaRaw=s.areaRaw}if(x.fd)x.m=+x.fd.slice(5,7)}
-    const sig=list.length+'|'+list.map(x=>x.id+x.fd+x.area+x.rsn+x.occ).join('').length+'|'+list[list.length-1].id;
+    const sig=list.length+'|'+list.map(x=>x.id+x.fd+x.area+x.rsn+x.occ+x.name+x.type+x.place).join('').length+'|'+list[list.length-1].id;
     const time=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
     const kept=window.ATR_SAVED?ATR_SAVED(url):''; // in the ATR-DBMS app: the copy saved on the phone, not a fresh answer
     const sync=()=>kept?setSync('off',kept):setSync('live',`Live · synced ${time}`);

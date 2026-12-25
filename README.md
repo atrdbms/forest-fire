@@ -16,3 +16,5 @@ Open `index.html` in a browser, or view it on GitHub Pages: https://atrdbms.gith
 
 ## Data
 Data comes from the FFMIS Google Sheet (tab `FFMS-details`). The site syncs with the sheet automatically when opened and every 5 minutes (the sheet must be shared as "Anyone with the link can view"). If the sheet cannot be reached, the saved copy bundled in the page is shown.
+
+Fire records of the TGFMIS portal (Fire Point Details, Amarabad TR, seasons from 2027) come into the sheet by themselves. `.github/workflows/tgfmis-fires.yml` reads the report twice an hour (`tools/tgfmis_fires.py`), takes the beat, section, range and division from latitude and longitude and the officer from the Employee Database, and keeps the result in `tgfmis.json` in the branch `tgfmis-data`. The script `apps-script/tgfmis-import.gs`, bound to the sheet, adds new fires and fills in later changes. Its tab `TGFMIS import` shows what to check.
