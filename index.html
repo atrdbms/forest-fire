@@ -807,6 +807,7 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
     <a href="#reasons">Reasons</a>
     <a href="#officers">Officers</a>
     <a href="#reports">Reports</a>
+    <a href="#alerts">FSI alerts</a>
   </nav>
 </header>
 
@@ -926,6 +927,22 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
     <div class="rhead"><h2>Amrabad Tiger Reserve – Forest Fire Management System</h2><p id="rTitle" style="font-weight:600;color:var(--ink);font-size:15px"></p><p id="rFilt"></p></div>
     <div class="scroll"><table class="t" id="tRep"></table></div>
     <p class="note" id="rNote"></p>
+  </div>
+</section>
+
+<!-- FSI ALERTS -->
+<section class="view" id="v-alerts">
+  <p class="lede">New fire points of the <strong>Amrabad Tiger Reserve circle</strong> on the public fire portal of the Forest Survey of India (FSI).</p>
+  <div class="card" id="aState" style="margin-bottom:14px"></div>
+  <div class="card" id="aList" hidden>
+    <h3>Fire points on the FSI portal <small id="aCount"></small></h3>
+    <div class="tools">
+      <label>From <input type="date" id="aFrom" style="height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px"></label>
+      <label>To <input type="date" id="aTo" style="height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px"></label>
+      <button class="btn pri" id="aShow">Show</button>
+    </div>
+    <div class="scroll"><table class="t" id="tFsi"></table></div>
+    <p class="note">Times are the satellite's viewing time. A point on a beat boundary shows both beats.</p>
   </div>
 </section>
 </main>
@@ -1395,7 +1412,7 @@ setInterval(()=>{if(!document.hidden)syncSheet(false)},SYNC_MIN*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSheet(false)});
 
 /* ---------- routing & render ---------- */
-const VIEWS=['dashboard','map','records','reasons','officers','reports'];
+const VIEWS=['dashboard','map','records','reasons','officers','reports','alerts'];
 function cur(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'dashboard'}
 let keepView=false;
 function render(bg){keepView=!!bg;
@@ -1409,7 +1426,49 @@ function render(bg){keepView=!!bg;
   if(v=='reasons')renderReasons(rows);
   if(v=='officers')renderOfficers(rows);
   if(v=='reports')renderReport(rows);
+  $('filters').style.display=v=='alerts'?'none':'';   // the filters are for the FFMIS sheet only
+  if(v=='alerts'&&!bg)FSI.open();
 }
+/* ---------- FSI alerts: the ATR-DBMS app checks the portal every 5 minutes (FireWatch.java) and lists its fire points here.
+   The portal does not let other websites read or show it, so in a browser this page only links to it. ---------- */
+const FSI=(()=>{
+  const A=window.ATRApp,inApp=!!(A&&A.fireFetch),h=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const iso=d=>new Date(d.getTime()+19800000).toISOString().slice(0,10),dmy=s=>s.split('-').reverse().join('-'); // India date
+  const when=t=>new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  const portal=(f,t)=>`https://fsiforestfire.gov.in/FirePointSearch/Search?FromDate=${f}&__Invariant=FromDate&ToDate=${t}&__Invariant=ToDate&Source=Both&State=32&Circle=272&Division=`;
+  let req=0,timer;
+  function state(){
+    const t=iso(new Date()),link=`<a class="btn" href="${h(portal(t,t))}" target="_blank" rel="noopener">Open the FSI portal</a>`;
+    if(!inApp){
+      $('aState').innerHTML=`<h3>${A?'Update the ATR-DBMS app':'Alerts come in the ATR-DBMS app'}</h3><p>${A?'This phone has an older app. Install the latest update to get fire alerts with an alarm.':'Phones with the ATR-DBMS app check the FSI portal every 5 minutes. A new fire point opens a popup and sounds a 10-second alarm. In a browser you can see today\'s fire points on the portal itself.'}</p><div class="tools" style="margin:0">${link}</div>`;return}
+    let s={};try{s=JSON.parse(A.fireStatus())}catch(e){}
+    const bad=s.error||!s.on||!s.notifications;
+    $('aState').innerHTML=`<h3><span><span class="sw" style="background:${bad?'#c92a2a':'#2f7d4f'}"></span>${s.on?`This phone checks every ${h(s.everyMin)} minutes`:'Fire alerts are switched off'}</span></h3>
+      <p>Last successful check: <b>${s.lastOk?h(when(s.lastOk)):'not yet'}</b>${s.error?`<br>Last problem: ${h(s.error)}. It tries again by itself.`:''}${s.notifications?'':'<br><b>Notifications are off for ATR-DBMS.</b> Turn them on in the phone settings, or the popup cannot open.'}</p>
+      <div class="tools" style="margin:0"><button class="btn pri" id="aTest">Test alarm</button>${link}</div>`;
+    $('aTest').onclick=()=>A.fireTest();
+  }
+  function load(){
+    const f=$('aFrom').value,t=$('aTo').value;if(!f||!t||f>t){toast('Choose a From date that is not after the To date.');return}
+    $('aCount').textContent='loading…';A.fireFetch(++req,f,t);
+  }
+  window.__atrFires=(id,txt)=>{
+    if(id!==req)return;
+    let L;try{L=JSON.parse(txt)}catch(e){}
+    if(!L){$('aCount').textContent='';$('tFsi').innerHTML='<tbody><tr><td>Could not reach the FSI portal. Check the internet and press Show again.</td></tr></tbody>';return}
+    $('aCount').textContent=L.length+(L.length==1?' fire point':' fire points');
+    $('tFsi').innerHTML='<thead><tr><th>Date</th><th>Time</th><th>Beat</th><th>Range</th><th>Division</th><th>Satellite</th><th>Latitude, longitude</th><th>Go to it</th></tr></thead><tbody>'+
+      (L.map(x=>`<tr><td>${h(dmy(x.date))}</td><td>${h(x.time)}</td><td>${h(x.beat)}</td><td>${h(x.range)}</td><td>${h(x.division)}</td><td>${h(x.source)}</td><td><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.lat+','+x.lon)}" target="_blank" rel="noopener">${h(x.lat)}, ${h(x.lon)}</a></td><td><a href="https://atrdbms.github.io/atr-dbms/#map?to=${encodeURIComponent(x.lat)},${encodeURIComponent(x.lon)}&name=${encodeURIComponent('Fire: '+x.beat)}">Add to Geo Tracker</a></td></tr>`).join('')||'<tr><td colspan="8">No fire points in these dates.</td></tr>')+'</tbody>';
+  };
+  return{open(){
+    const on=document.querySelector('#tabs a.on');$('tabs').scrollLeft=on.offsetLeft-16; // last tab: bring it into view on a phone
+    state();if(!inApp)return;
+    clearInterval(timer);timer=setInterval(()=>{if(cur()=='alerts'&&!document.hidden)state()},30000);
+    $('aList').hidden=false;$('aShow').onclick=load;
+    if(!$('aFrom').value){$('aFrom').value=iso(new Date(Date.now()-29*864e5));$('aTo').value=iso(new Date())}
+    load();
+  }};
+})();
 window.addEventListener('hashchange',()=>render());
 window.addEventListener('beforeprint',()=>{if(cur()!='reports')renderReport(filtered())});
 loadSnap();ALL.forEach(x=>SNAPIDX.set(x.y+'|'+x.id,x));setSync('busy','Syncing with Google Sheet…');buildFilterOptions();
