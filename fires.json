@@ -1,0 +1,76 @@
+{
+"checked": "2026-12-25T14:20:38Z",
+"from": "2025-11-20",
+"fires": [
+{
+"date": "2026-12-25",
+"time": "13:31:05",
+"source": "VIIRS",
+"lat": "16.266613",
+"lon": "78.311810",
+"division": "Achampet division",
+"range": "Lingal range",
+"beat": "Sathapur beat"
+},
+{
+"date": "2026-12-11",
+"time": "12:50:52",
+"source": "VIIRS",
+"lat": "16.122383",
+"lon": "78.605340",
+"division": "Achampet division",
+"range": "Kollapur range",
+"beat": "Yerrapenta (N) beat"
+},
+{
+"date": "2026-12-11",
+"time": "01:40:53",
+"source": "VIIRS",
+"lat": "16.123251",
+"lon": "78.612140",
+"division": "Achampet division",
+"range": "Kollapur range",
+"beat": "Yerrapenta (N) beat"
+},
+{
+"date": "2026-12-11",
+"time": "01:40:53",
+"source": "VIIRS",
+"lat": "16.126160",
+"lon": "78.616340",
+"division": "Achampet division",
+"range": "Kollapur range",
+"beat": "Yerrapenta (N) beat"
+},
+{
+"date": "2026-12-11",
+"time": "01:40:53",
+"source": "VIIRS",
+"lat": "16.134748",
+"lon": "78.605790",
+"division": "Amrabad division",
+"range": "Mannanur range",
+"beat": "Rampur (W) beat"
+},
+{
+"date": "2026-12-10",
+"time": "13:11:55",
+"source": "VIIRS",
+"lat": "16.133140",
+"lon": "78.618170",
+"division": "Amrabad division",
+"range": "Mannanur range",
+"beat": "Rampur (W) beat"
+},
+{
+"date": "2026-12-10",
+"time": "13:11:55",
+"source": "VIIRS",
+"lat": "16.135925",
+"lon": "78.610630",
+"division": "Amrabad division",
+"range": "Mannanur range",
+"beat": "Rampur (W) beat"
+}
+]
+}
