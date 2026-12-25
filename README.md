@@ -12,7 +12,7 @@ Open `index.html` in a browser, or view it on GitHub Pages: https://atrdbms.gith
 - Fire occurrence table with search, sort and CSV / Excel download
 - Reason-wise analysis
 - Reports (range, section, beat, month, reason, daily register, officer-wise) with print / PDF / Excel / CSV
-- FSI alerts (`#alerts`): inside the ATR-DBMS Android app, status of the 5-minute check of the FSI portal, a Test alarm button and the circle's fire points between two dates
+- FSI alerts (`#alerts`): inside the ATR-DBMS Android app, status of the 5-minute check of the FSI portal, a Test alarm button and the circle's fire points between two dates. In a browser the same list comes from `fires.json` in the branch `fsi-data`, which `.github/workflows/fsi-fires.yml` reads from the portal every few minutes (`tools/fsi_fires.py`)
 
 ## Data
 Data comes from the FFMIS Google Sheet (tab `FFMS-details`). The site syncs with the sheet automatically when opened and every 5 minutes (the sheet must be shared as "Anyone with the link can view"). If the sheet cannot be reached, the saved copy bundled in the page is shown.
