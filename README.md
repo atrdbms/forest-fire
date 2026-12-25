@@ -11,6 +11,7 @@ Open `index.html` in a browser, or view it on GitHub Pages: https://atrdbms.gith
 - ATR beat and compartment boundaries built into the map, with a 2×2 km grid coloured High / Medium / Low fire risk (score from number of fires 40%, years with fire 35%, area burnt 25%), top 10 high-risk grids and a grid-wise CSV download
 - Fire occurrence table with search, sort and CSV / Excel download
 - Reason-wise analysis
+- Click an officer's name (records, officer ranking, charts, reports, map popups) to see that officer's fire points on a map with their fire IDs, and the list beside it
 - Reports (range, section, beat, month, reason, daily register, officer-wise) with print / PDF / Excel / CSV
 - FSI alerts (`#alerts`): inside the ATR-DBMS Android app, status of the 5-minute check of the FSI portal, a Test alarm button and the circle's fire points between two dates. In a browser the same list comes from `fires.json` in the branch `fsi-data`, which `.github/workflows/fsi-fires.yml` reads from the portal every few minutes (`tools/fsi_fires.py`)
 
