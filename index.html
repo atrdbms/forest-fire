@@ -1440,13 +1440,21 @@ const FSI=(()=>{
   function state(){
     const t=iso(new Date()),link=`<a class="btn" href="${h(portal(t,t))}" target="_blank" rel="noopener">Open the FSI portal</a>`;
     if(!inApp){
-      $('aState').innerHTML=`<h3>${A?'Update the ATR-DBMS app':'Alerts come in the ATR-DBMS app'}</h3><p>${A?'This phone has an older app. Install the latest update to get fire alerts with an alarm.':'Phones with the ATR-DBMS app check the FSI portal every 5 minutes. A new fire point opens a popup and sounds a 10-second alarm. In a browser you can see today\'s fire points on the portal itself.'}</p><div class="tools" style="margin:0">${link}</div>`;return}
+      $('aState').innerHTML=`<h3>${A?'Update the ATR-DBMS app':'Alerts come in the ATR-DBMS app'}</h3><p>${A?'This phone has an older app. Install the latest update to get fire alerts with an alarm.':'Phones with the ATR-DBMS app check the FSI portal every 5 minutes. A new fire point opens a popup and sounds a 10-second alarm for the staff in charge of that place. In a browser you can see today\'s fire points on the portal itself.'}</p><div class="tools" style="margin:0">${link}</div>`;return}
     let s={};try{s=JSON.parse(A.fireStatus())}catch(e){}
     const bad=s.error||!s.on||!s.notifications;
-    $('aState').innerHTML=`<h3><span><span class="sw" style="background:${bad?'#c92a2a':'#2f7d4f'}"></span>${s.on?`This phone checks every ${h(s.everyMin)} minutes`:'Fire alerts are switched off'}</span></h3>
-      <p>Last successful check: <b>${s.lastOk?h(when(s.lastOk)):'not yet'}</b>${s.error?`<br>Last problem: ${h(s.error)}. It tries again by itself.`:''}${s.notifications?'':'<br><b>Notifications are off for ATR-DBMS.</b> Turn them on in the phone settings, or the popup cannot open.'}</p>
-      <div class="tools" style="margin:0"><button class="btn pri" id="aTest">Test alarm</button>${link}</div>`;
-    $('aTest').onclick=()=>A.fireTest();
+    $('aState').innerHTML=`<h3><span><span class="sw" style="background:${bad?'#c92a2a':'#2f7d4f'}"></span>${s.on?(s.area===''?'This phone is not checking':`This phone checks every ${h(s.everyMin)} minutes`):'Fire alerts are switched off'}</span></h3>
+      <p${s.area===''?' hidden':''}>Last successful check: <b>${s.lastOk?h(when(s.lastOk)):'not yet'}</b>${s.error?`<br>Last problem: ${h(s.error)}. It tries again by itself.`:''}${s.notifications?'':'<br><b>Notifications are off for ATR-DBMS.</b> Turn them on in the phone settings, or the popup cannot open.'}</p>
+      ${who(s)}
+      <div class="tools" style="margin:0"><button class="btn pri" id="aTest">Test alarm</button>${s.overlay===false&&A.fireOverlay?'<button class="btn" id="aOver">Show the popup over other apps</button>':''}${link}</div>`;
+    $('aTest').onclick=()=>A.fireTest();if($('aOver'))$('aOver').onclick=()=>A.fireOverlay();
+  }
+  // whose fires this phone alerts to (app builds from 2.0.69 on tell it)
+  function who(s){
+    if(s.area===undefined)return'';
+    const me=[s.name,s.post].filter(Boolean).map(h).join(', ');
+    if(!s.area)return`<p><b>No fire alerts on this phone.</b> Alerts go to the staff in charge of the beat, section, range or division.${me?` This phone is registered to ${me}.`:' Register your name in the app first.'}</p>`;
+    return`<p>Alerts on this phone: <b>${h(s.area)}</b>${me?` (${me})`:''}${s.placed===false?'<br>Your place of working is not on the beat map, so this phone gets every fire. Correct it in the Employee Database.':''}</p>`;
   }
   function load(){
     const f=$('aFrom').value,t=$('aTo').value;if(!f||!t||f>t){toast('Choose a From date that is not after the To date.');return}
