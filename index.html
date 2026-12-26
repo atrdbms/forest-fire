@@ -1050,13 +1050,15 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 
 /* ---------- data ---------- */
 let ALL=[],ASOF='';
+/* Only the signed-in officer's own beat, section, range or division (atr-dbms/assets/atr-guard.js) */
+const OWN_AREA=window.ATRScope||{all:true,covers:()=>true,filter:l=>l};
 function normReason(r){r=(r||'').replace(/\s+/g,' ').trim();if(!r)return 'Not recorded';if(/ntfp/i.test(r))return 'For the Collection of NTFP';return r}
 function mk(a){
   const fd=a[8]||'';const m=fd?+fd.slice(5,7):0;
   return {y:String(a[0]),id:String(a[1]),div:a[2],rng:a[3],sec:a[4],beat:a[5],lat:a[6],lon:a[7],fd,vd:a[9]||'',m,occ:a[10]||'Not recorded',area:a[11]==null?0:a[11],areaRaw:a[11],rsn:normReason(a[12]),name:a[13],des:a[14],place:a[15]||'',type:a[16]||''};
 }
 function loadSnap(){
-  const D=SNAP.dict;ALL=SNAP.rows.map(r=>mk(r.map((v,i)=>D[i]?D[i][v]:v)));ASOF='Snapshot '+SNAP.asof;
+  const D=SNAP.dict;ALL=OWN_AREA.filter(SNAP.rows.map(r=>mk(r.map((v,i)=>D[i]?D[i][v]:v))));ASOF='Snapshot '+SNAP.asof;
 }
 /* CSV parsing for imports */
 function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows}
@@ -1234,7 +1236,7 @@ let gridFC,gridLayer,beatLayer,cmptLayer,gridIdx,gridStats=[],riskReady=false;
 const HC=.02;
 function initAtr(){
   if(riskReady||typeof ATRGEO=='undefined')return;riskReady=true;
-  gridFC=geoFC('grids');
+  gridFC=geoFC('grids');gridFC.features=OWN_AREA.filter(gridFC.features,f=>({division:f.properties.Division,range:f.properties.Range,section:f.properties.Section,beat:f.properties.Beat}));
   gridIdx=new Map();gridFC.features.forEach((f,i)=>{f._i=i;const c=f.geometry.coordinates[0];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of c){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}f._bb=[x0,y0,x1,y1];
     for(let a=Math.floor(x0/HC);a<=Math.floor(x1/HC);a++)for(let b=Math.floor(y0/HC);b<=Math.floor(y1/HC);b++){const k=a+'|'+b;(gridIdx.get(k)||gridIdx.set(k,[]).get(k)).push(i)}});
   gridLayer=L.geoJSON(gridFC,{style:f=>gridStyle(f),onEachFeature:(f,l)=>{f._l=l;l.bindPopup(()=>gridPopup(f))}});
@@ -1502,11 +1504,12 @@ async function syncSheet(manual){
     if(!r.ok)throw new Error('HTTP '+r.status);const txt=await r.text();if(/<html/i.test(txt.slice(0,300)))throw new Error('not shared');
     const list=fromRows(parseCSV(txt));if(!list.length)throw new Error('no rows');
     for(const x of list){const s=SNAPIDX.get(x.y+'|'+x.id);if(!s)continue;for(const k of ['fd','vd','div','rng','sec','beat','rsn','name','des'])if(!x[k]||x[k]=='Not recorded')x[k]=s[k];if(x.lat==null)x.lat=s.lat;if(x.lon==null)x.lon=s.lon;if(x.areaRaw==null&&s.areaRaw!=null){x.area=s.area;x.areaRaw=s.areaRaw}if(x.fd)x.m=+x.fd.slice(5,7)}
-    const sig=list.length+'|'+list.map(x=>x.id+x.fd+x.area+x.rsn+x.occ+x.name+x.type+x.place).join('').length+'|'+list[list.length-1].id;
+    const mine=OWN_AREA.filter(list);
+    const sig=mine.length+'|'+mine.map(x=>x.id+x.fd+x.area+x.rsn+x.occ+x.name+x.type+x.place).join('').length+'|'+(mine.length?mine[mine.length-1].id:'');
     const time=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
     const kept=window.ATR_SAVED?ATR_SAVED(url):''; // in the ATR-DBMS app: the copy saved on the phone, not a fresh answer
     const sync=()=>kept?setSync('off',kept):setSync('live',`Live · synced ${time}`);
-    if(sig!==lastSig){const added=list.length-ALL.length;lastSig=sig;ALL=list;buildFilterOptions();sync();render(true);if(kept){if(manual)toast(kept)}else if(manual||lastSig&&added>0)toast(added>0?`${added} new record(s) synced from the Google Sheet.`:`Synced ${fmt(list.length)} records from the Google Sheet.`)}
+    if(sig!==lastSig){const added=mine.length-ALL.length;lastSig=sig;ALL=mine;buildFilterOptions();sync();render(true);if(kept){if(manual)toast(kept)}else if(manual||lastSig&&added>0)toast(added>0?`${added} new record(s) synced from the Google Sheet.`:`Synced ${fmt(mine.length)} records from the Google Sheet.`)}
     else{sync();$('count').textContent=`${fmt(filtered().length)} of ${fmt(ALL.length)} records`;if(manual)toast(kept||'Already up to date.')}
   }catch(e){setSync('off',`Offline copy (${SNAP.asof}) · sheet not reachable`);if(manual)toast('Could not reach the Google Sheet. It must be shared as “Anyone with the link can view”. Showing the saved copy.',8000)}
   syncing=false}
