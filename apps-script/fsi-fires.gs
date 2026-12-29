@@ -25,9 +25,15 @@ function list() {
     saved = cache.get('fires');
     if (saved) return JSON.parse(saved);
     var now = new Date(), from = day(new Date(now.getTime() - DAYS * 864e5));
-    var page = UrlFetchApp.fetch(PORTAL + '?FromDate=' + from + '&__Invariant=FromDate&ToDate=' + day(now) +
-      '&__Invariant=ToDate&Source=Both&State=32&Circle=272&Division=').getContentText();
-    var fires = parse(page);
+    // the portal shows 10 fire points a page unless asked for more
+    var url = PORTAL + '?PageSize=100&FromDate=' + from + '&__Invariant=FromDate&ToDate=' + day(now) +
+      '&__Invariant=ToDate&Source=Both&State=32&Circle=272&Division=';
+    var fires = [], seen = {};
+    for (var n = 1; n <= 30; n++) {
+      var page = UrlFetchApp.fetch(n == 1 ? url : url + '&page=' + n).getContentText();
+      parse(page, fires, seen);
+      if (page.indexOf(';page=' + (n + 1) + '"') < 0 && page.indexOf('&page=' + (n + 1) + '"') < 0) break;
+    }
     nameBeats(fires);
     fires.sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); });
     var out = {checked: now.toISOString(), from: from, fires: fires};
@@ -38,13 +44,14 @@ function list() {
 
 function day(d) { return Utilities.formatDate(d, 'Asia/Kolkata', 'yyyy-MM-dd'); }
 
-function parse(page) {
+/** Adds the fire points of one page to `out`; `seen` finds those listed already. */
+function parse(page, out, seen) {
   var table = page.match(/<table[^>]*firepoint-search-dt[\s\S]*?<\/table>/i);
   if (!table) {
-    if (page.indexOf('firepoint-search-dt') >= 0) return [];   // no fire points: the portal leaves the table out
+    if (page.indexOf('firepoint-search-dt') >= 0) return;   // no fire points: the portal leaves the table out
     throw new Error('The FSI portal page has changed');
   }
-  var head = null, seen = {}, out = [];
+  var head = null;
   (table[0].match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || []).forEach(function (row) {
     var cells = row.match(/<t[hd](?:\s[^>]*)?>[\s\S]*?<\/t[hd]>/gi) || [];
     var text = cells.map(function (c) {
@@ -64,7 +71,6 @@ function parse(page) {
     }
     out.push(seen[key] = {date: r['fire date'], time: r.time, source: r.source || '', lat: r.lat, lon: r.lon, division: r.division || '', range: r.range || '', beat: r.beat});
   });
-  return out;
 }
 
 /** Names of places already looked up are kept, so the beat map is read only when there is a new fire. */
