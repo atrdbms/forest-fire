@@ -1103,6 +1103,8 @@ Object.keys(F).forEach(id=>$(id).addEventListener('change',()=>{if(['fDiv','fRan
 $('bReset').onclick=()=>{Object.keys(F).forEach(id=>$(id).value='');cascade();LS.set('ffms-f',{});page=0;render()};
 
 /* ---------- helpers ---------- */
+/* Posts in the office's cadre order, short or full names; any other post comes last. */
+const CADRE={fielddirector:0,deputydirector:1,dfo:2,districtforestofficer:2,forestdivisionalofficer:3,fdo:3,fro:4,forestrangeofficer:4,deputyrangeofficer:5,dyro:5,fso:6,forestsectionofficer:6,forestbeatofficer:7,fbo:7,abo:7,basecampwatcher:8,watcher:8,campwatcher:8,animaltracker:9,protectionwatcher:10,tigertracker:11,administrativeofficer:12,technicalofficer:13,gisanalysis:14,biologist:15,educationalofficer:16,fieldassistant:17,technicalassistant:18,seniorassistant:19,juniorassistant:20,officesubordinate:21,driver:22,sweeper:23,nightwatchmen:24},cadre=d=>CADRE[String(d||'').toLowerCase().replace(/[^a-z]/g,'')]??99;
 function group(rows,keyFn){const m=new Map();for(const r of rows){const k=keyFn(r);let g=m.get(k);if(!g){g={k,n:0,fire:0,no:0,area:0,rows:[]};m.set(k,g)}g.n++;if(r.occ=='Yes')g.fire++;else if(r.occ=='No')g.no++;g.area+=r.area||0;g.rows.push(r)}return [...m.values()]}
 const top=(rows,k)=>{const g=group(rows,r=>r[k]).sort((a,b)=>b.n-a.n);return g[0]?g[0].k:'–'};
 const charts={};
@@ -1420,7 +1422,7 @@ const OFF=(()=>{
     if(!box.classList.contains('on')){back=document.activeElement;history.pushState({of:1},'')} // the phone's Back button closes the map
     box.classList.add('on');document.documentElement.style.overflow='hidden';
     $('ofName').textContent=name;
-    const g=group(all,post).sort((a,b)=>b.n-a.n);
+    const g=group(all,post).sort((a,b)=>cadre(a.rows[0].des)-cadre(b.rows[0].des)||b.n-a.n);
     $('ofPost').innerHTML=`<option value="">All records (${fmt(all.length)})</option>`+g.map(x=>`<option value="${esc(x.k)}">${esc(x.k)} (${fmt(x.n)})</option>`).join('');
     $('ofPost').value=p&&g.some(x=>x.k==p)?p:'';$('ofPostL').style.display=g.length>1?'':'none';
     init();list(false);if(m)m.invalidateSize({animate:false});else toast('Map library not loaded');
@@ -1474,7 +1476,7 @@ function dailyRep(rows){const gd=group(rows.filter(r=>r.fd),r=>r.fd).sort((a,b)=
   const body=gd.map(g=>({c:[dmy(g.k),g.n,g.fire,+g.area.toFixed(2),[...new Set(g.rows.map(r=>r.rng))].join(', '),[...new Set(g.rows.map(r=>r.beat))].slice(0,6).join(', ')+(new Set(g.rows.map(r=>r.beat)).size>6?' …':'')]}));
   body.push({cls:'tot',c:['Total',rows.filter(r=>r.fd).length,rows.filter(r=>r.fd&&r.occ=='Yes').length,+rows.reduce((s,x)=>s+(x.area||0),0).toFixed(2),'','']});
   return {head:['S.No','Fire date','Incidents','Fires occurred','Area burnt (Ha)','Ranges','Beats'],body,num:true}}
-function offRep(rows){const g=group(rows,r=>r.name+'\u0001'+r.des+'\u0001'+r.rng).sort((a,b)=>b.n-a.n);
+function offRep(rows){const g=group(rows,r=>r.name+'\u0001'+r.des+'\u0001'+r.rng).sort((a,b)=>cadre(a.rows[0].des)-cadre(b.rows[0].des)||b.n-a.n);
   const body=g.map(x=>{const p=x.k.split('\u0001');const v=x.rows.filter(r=>r.fd&&r.vd).map(r=>(new Date(r.vd)-new Date(r.fd))/864e5);return {of:{n:p[0],p:p[1]+' · '+p[2]},c:[p[0]||'–',p[1]||'–',x.rows.find(r=>r.place)?.place||'–',p[2],[...new Set(x.rows.map(r=>r.beat))].join(', '),x.n,+x.area.toFixed(2),v.length?+(v.reduce((s,a)=>s+a,0)/v.length).toFixed(1):'–']}});
   body.push({cls:'tot',c:['Total','','','','',rows.length,+rows.reduce((s,x)=>s+(x.area||0),0).toFixed(2),'']});
   return {head:['S.No','Officer','Designation','Place of working','Range','Beats','Reports','Area burnt (Ha)','Avg days fire→visit'],body,num:true}}
